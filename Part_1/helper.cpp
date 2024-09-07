@@ -119,6 +119,27 @@ string fun(int offset , vector<string>&words,int k,int p)
     return result;
 
 }
+
+int receive_message(int clientSocket,char* buffer,int buffer_size){
+     int no_bytes_read = recv(clientSocket,buffer,buffer_size,0);
+     if(no_bytes_read == -1){
+          cout << "recv() err_no: " << errno << endl;
+          perror("recv");
+          exit(1);
+     }
+     return no_bytes_read;
+}
+void send_message(int client_socket,const char* message,int message_len){
+     int error_code = send(client_socket,message,message_len,0);
+     if(error_code == -1){
+          cout << "send() err_no: " << errno << endl;
+          perror("send");
+          exit(1);
+     }
+}
+void send_message(int client_socket,const string& message){
+    send_message(client_socket,message.c_str(),message.size());
+}
 /*
 int main()
 {

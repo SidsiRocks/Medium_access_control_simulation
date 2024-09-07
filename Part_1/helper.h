@@ -4,6 +4,10 @@
 #include <string>
 #include <sstream>
 #include <map>
+#include <cstring>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
 using namespace std;
 
 #define CONST_K 20
@@ -13,3 +17,6 @@ vector<string> loadWords(string filename);
 string fun(int offset,vector<string>& words);
 string get_cur_offset_words(int offset,const vector<string>& words,int p);
 vector<string> get_cur_offset_words(int offset,const vector<string>& words,int p, int k);
+int receive_message(int clientSocket,char* buffer,int buffer_size);
+void send_message(int client_socket,const char* message,int message_len);
+void send_message(int client_socket,const string& message);

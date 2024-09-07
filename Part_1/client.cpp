@@ -5,6 +5,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include "helper.h"
 using namespace std;
 
 int connect_to_server(){
@@ -24,16 +25,6 @@ int connect_to_server(){
 }
 void clear_buffer(char* buffer,int buffer_size){
     memset(buffer,'\0',buffer_size);
-}
-int receive_message(int clientSocket,char* buffer,int buffer_size){
-    int no_bytes_read = recv(clientSocket,buffer,buffer_size,0);
-    return no_bytes_read;
-}
-void send_message(int client_socket,const char* message,int message_len){
-    send(client_socket,message,message_len,0);
-}
-void send_message(int client_socket,const string& message){
-    send_message(client_socket,message.c_str(),message.size());
 }
 int main()
 {

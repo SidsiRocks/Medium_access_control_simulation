@@ -10,22 +10,17 @@
 #include "helper.h"
 using namespace std;
 
-int receive_message(int clientSocket,char* buffer,int buffer_size){
-     int no_bytes_read = recv(clientSocket,buffer,buffer_size,0);
-     return no_bytes_read;
-}
-void send_message(int client_socket,const char* message,int message_len){
-    send(client_socket,message,message_len,0);
-}
-void send_message(int client_socket,const string& message){
-    send_message(client_socket,message.c_str(),message.size());
-}
 
 pair<int,int> connect_to_client(){
      // creating socket
      string test_file_path = "test_file.txt";
      vector<string> all_words = loadWords(test_file_path);
      int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+     if(serverSocket == -1){
+          cout << "socket() err_no: " << errno << endl;
+          perror("socket");
+          exit(1);
+     }
 
      // specifying the address
      sockaddr_in serverAddress;
@@ -34,14 +29,27 @@ pair<int,int> connect_to_client(){
      serverAddress.sin_addr.s_addr = INADDR_ANY;
 
      // binding socket.
-     bind(serverSocket, (struct sockaddr *)&serverAddress,
+     int bind_err_code =  bind(serverSocket, (struct sockaddr *)&serverAddress,
           sizeof(serverAddress));
-
+     if(bind_err_code == -1){
+          cout << "bind() err_no: " << errno << endl;
+          perror("bind");
+          exit(1);
+     }
      // listening to the assigned socket
-     listen(serverSocket, 5);
-
+     int listen_err_code = listen(serverSocket, 5);
+     if(listen_err_code == -1){
+          cout << "listen() err_no: " << listen << endl;
+          perror("listen");
+          exit(1);
+     }
      // accepting connection request
      int clientSocket = accept(serverSocket, nullptr, nullptr);
+     if(clientSocket == -1){
+          cout << "accept() err_no: " << listen << endl;
+          perror("accept");
+          exit(1); 
+     }
      return {serverSocket,clientSocket};
 }
 
