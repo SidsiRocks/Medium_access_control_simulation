@@ -7,37 +7,45 @@
 #include <unistd.h>
 #include <fstream>
 #include <vector>
+#include "helper.h"
 using namespace std;
 
 int main()
 {
-    // creating socket
-    int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+     // creating socket
+     string test_file_path = "test_file.txt";
+     vector<string> all_words = loadWords(test_file_path);
+     int serverSocket = socket(AF_INET, SOCK_STREAM, 0);
 
-    // specifying the address
-    sockaddr_in serverAddress;
-    serverAddress.sin_family = AF_INET;
-    serverAddress.sin_port = htons(8080);
-    serverAddress.sin_addr.s_addr = INADDR_ANY;
+     // specifying the address
+     sockaddr_in serverAddress;
+     serverAddress.sin_family = AF_INET;
+     serverAddress.sin_port = htons(8080);
+     serverAddress.sin_addr.s_addr = INADDR_ANY;
 
-    // binding socket.
-    bind(serverSocket, (struct sockaddr *)&serverAddress,
-         sizeof(serverAddress));
+     // binding socket.
+     bind(serverSocket, (struct sockaddr *)&serverAddress,
+          sizeof(serverAddress));
 
-    // listening to the assigned socket
-    listen(serverSocket, 5);
+     // listening to the assigned socket
+     listen(serverSocket, 5);
 
-    // accepting connection request
-    int clientSocket = accept(serverSocket, nullptr, nullptr);
+     // accepting connection request
+     int clientSocket = accept(serverSocket, nullptr, nullptr);
 
-    // recieving data
-    char buffer[1024] = {0};
-    recv(clientSocket, buffer, sizeof(buffer), 0);
-    cout << "Message from client: " << buffer
-         << endl;
+     
+     // sending server test end message
+     const char* test_send_to_client = "Test Send to client";
+     send(clientSocket,test_send_to_client,strlen(test_send_to_client),0);
 
-    // closing the socket.
-    close(serverSocket);
+     // recieving data
+     char buffer[1024] = {0};
+     recv(clientSocket, buffer, sizeof(buffer), 0);
+     cout << "Message from client: " << buffer
+          << endl;
 
-    return 0;
+     // closing the socket.
+     close(serverSocket);
+
+     return 0;
 }

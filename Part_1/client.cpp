@@ -5,7 +5,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
-
+using namespace std;
 int main()
 {
     // creating socket
@@ -21,6 +21,10 @@ int main()
     connect(clientSocket, (struct sockaddr *)&serverAddress,
             sizeof(serverAddress));
 
+    //recieving server test send message
+    char buffer[1024] = {0};    
+    recv(clientSocket,buffer,sizeof(buffer),0);
+    cout << "Server test message is: " << buffer << endl;
     // sending data
     const char *message = "Hello, server!";
     send(clientSocket, message, strlen(message), 0);
