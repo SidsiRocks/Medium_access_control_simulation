@@ -70,8 +70,12 @@ int main()
      receive_message(clientSocket,buffer,sizeof(buffer));
      int offset = stoi(buffer);
      cout << "offset from server is: " << offset << endl;
-
-     vector<string> all_packet_contents = {"Msg1","Msg2","Msg3","Msg4","Msg5"};
+     vector<string>all_words = loadWords("test_file.txt");
+     cout<<"All words are"<<endl;
+     for(auto x : all_words){
+          cout<<x<<endl;
+     }
+     vector<string> all_packet_contents = get_cur_offset_words(offset,all_words,CONST_P,CONST_K);
      for(const string& cur_data:all_packet_contents){
           send_message(clientSocket,cur_data);
      }
