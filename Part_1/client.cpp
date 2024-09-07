@@ -22,9 +22,12 @@ int connect_to_server(){
             sizeof(serverAddress));
     return clientSocket;
 }
-
-void receive_message(int clientSocket,char* buffer,int buffer_size){
-    recv(clientSocket,buffer,buffer_size,0);
+void clear_buffer(char* buffer,int buffer_size){
+    memset(buffer,'\0',buffer_size);
+}
+int receive_message(int clientSocket,char* buffer,int buffer_size){
+    int no_bytes_read = recv(clientSocket,buffer,buffer_size,0);
+    return no_bytes_read;
 }
 void send_message(int client_socket,const char* message,int message_len){
     send(client_socket,message,message_len,0);
@@ -36,17 +39,26 @@ int main()
 {
 
     int clientSocket = connect_to_server();
-    //recieving server test send message
-    char buffer[1024] = {0};    
-    //recv(clientSocket,buffer,sizeof(buffer),0);
-    receive_message(clientSocket,buffer,sizeof(buffer));
-    cout << "Server test message is: " << buffer << endl;
-    // sending data
-    const char *message = "Hello, server!";
-    send_message(clientSocket,message,strlen(message));
-    //send(clientSocket, message, strlen(message), 0);
-    // closing socket
-    close(clientSocket);
+    /*
+        //recieving server test send message
+        char buffer[1024] = {0};    
+        //recv(clientSocket,buffer,sizeof(buffer),0);
+        receive_message(clientSocket,buffer,sizeof(buffer));
+        cout << "Server test message is: " << buffer << endl;
+        // sending data
+        const char *message = "Hello, server!";
+        send_message(clientSocket,message,strlen(message));
+        //send(clientSocket, message, strlen(message), 0);
+        // closing socket
+        close(clientSocket);
+    */
+    int offset = 0;
+    send_message(clientSocket,to_string(offset));
 
+    char buffer[1024] = {0};   
+    //reading one message to see its contents
+    int no_bytes_read = receive_message(clientSocket,buffer,sizeof(buffer));
+    cout << "read no_bytes:" << no_bytes_read << endl;
+    cout << "message read is:" << buffer << endl;
     return 0;
 }

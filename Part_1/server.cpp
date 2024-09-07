@@ -10,8 +10,9 @@
 #include "helper.h"
 using namespace std;
 
-void receive_message(int clientSocket,char* buffer,int buffer_size){
-    recv(clientSocket,buffer,buffer_size,0);
+int receive_message(int clientSocket,char* buffer,int buffer_size){
+     int no_bytes_read = recv(clientSocket,buffer,buffer_size,0);
+     return no_bytes_read;
 }
 void send_message(int client_socket,const char* message,int message_len){
     send(client_socket,message,message_len,0);
@@ -20,8 +21,7 @@ void send_message(int client_socket,const string& message){
     send_message(client_socket,message.c_str(),message.size());
 }
 
-int main()
-{
+pair<int,int> connect_to_client(){
      // creating socket
      string test_file_path = "test_file.txt";
      vector<string> all_words = loadWords(test_file_path);
@@ -42,21 +42,38 @@ int main()
 
      // accepting connection request
      int clientSocket = accept(serverSocket, nullptr, nullptr);
+     return {serverSocket,clientSocket};
+}
 
+int main()
+{
+     pair<int,int> client_server_socket = connect_to_client();
+     int serverSocket = client_server_socket.first;
+     int clientSocket = client_server_socket.second;
      
-     // sending server test end message
-     const char* test_send_to_client = "Test Send to client";
-     //send(clientSocket,test_send_to_client,strlen(test_send_to_client),0);
-     send_message(clientSocket,test_send_to_client,strlen(test_send_to_client));
-     // recieving data
+     /*
+          // sending server test end message
+          const char* test_send_to_client = "Test Send to client";
+          //send(clientSocket,test_send_to_client,strlen(test_send_to_client),0);
+          send_message(clientSocket,test_send_to_client,strlen(test_send_to_client));
+          // recieving data
+          char buffer[1024] = {0};
+          //recv(clientSocket, buffer, sizeof(buffer), 0);
+          receive_message(clientSocket,buffer,sizeof(buffer));
+          cout << "Message from client: " << buffer
+               << endl;
+
+          // closing the socket.
+          close(serverSocket);
+     */
      char buffer[1024] = {0};
-     //recv(clientSocket, buffer, sizeof(buffer), 0);
      receive_message(clientSocket,buffer,sizeof(buffer));
-     cout << "Message from client: " << buffer
-          << endl;
+     int offset = stoi(buffer);
+     cout << "offset from server is: " << offset << endl;
 
-     // closing the socket.
-     close(serverSocket);
-
+     vector<string> all_packet_contents = {"Msg1","Msg2","Msg3","Msg4","Msg5"};
+     for(const string& cur_data:all_packet_contents){
+          send_message(clientSocket,cur_data);
+     }
      return 0;
 }
