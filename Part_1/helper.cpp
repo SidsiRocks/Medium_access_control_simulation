@@ -27,13 +27,48 @@ string get_cur_offset_words(int offset,const vector<string>& words,int p){
     if(offset > words.size()){ return "$$\n"; }
     string result = "";
     int w_size = words.size();
-    int upper_lmt = min((unsigned long)offset + p,words.size());
+    int upper_lmt = min((unsigned long)offset + p,words.size()+1);
     for(int j=offset;j<upper_lmt;j++){
         string cur_word = (j == w_size) ? "EOF" : words[j];
         result = (result + ",") + cur_word;
     }
     return result;
 }
+
+vector<string> get_cur_offset_words(int offset, const vector<string>& words, int p , int k)
+{
+    if(offset > words.size())
+    {
+        return {"$$\n"};
+    }
+    vector<string> packets ;
+    string cur_packet = "";
+    
+    for(int i = offset ; i<offset+k ; i++)
+    {
+
+        if(i == words.size())
+        {
+            cur_packet += "EOF";
+            packets.push_back(cur_packet);
+            return packets;
+        }
+        cur_packet += words[i];
+
+        if(i>=offset+p-1  && (offset-i)%p == 0)
+        {
+            cur_packet += '\n';
+            packets.push_back(cur_packet);
+            cur_packet = "";
+        }
+        else 
+        {
+            cur_packet += ',';
+        }
+    }
+    return packets ;
+}
+
 bool update_map_is_EOF(const string& server_msg,map<string,int>& no_occur){
     stringstream ss(server_msg);
 
