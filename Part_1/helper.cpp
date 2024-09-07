@@ -51,11 +51,16 @@ vector<string> get_cur_offset_words(int offset, const vector<string>& words, int
         {
             cur_packet += "EOF";
             packets.push_back(cur_packet);
+            cout<<"returning packets"<<endl;
+            for(auto x : packets)
+            {
+                cout<<x<<endl;
+            }
             return packets;
         }
         cur_packet += words[i];
 
-        if(i>=offset+p-1  && (offset-i)%p == 0)
+        if(i>=offset+p-1  && (i-offset+1)%p == 0)
         {
             cur_packet += '\n';
             packets.push_back(cur_packet);
@@ -65,6 +70,11 @@ vector<string> get_cur_offset_words(int offset, const vector<string>& words, int
         {
             cur_packet += ',';
         }
+    }
+    cout<<"returning packets"<<endl;
+    for(auto x : packets)
+    {
+        cout<<x<<endl;
     }
     return packets ;
 }

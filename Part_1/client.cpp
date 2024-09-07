@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include "helper.h"
+#include <map>
 using namespace std;
 
 int connect_to_server(){
@@ -26,9 +27,37 @@ int connect_to_server(){
 void clear_buffer(char* buffer,int buffer_size){
     memset(buffer,'\0',buffer_size);
 }
+
+void update_frequencies(map<string,int>& frequency_map , const string& buffer , string& end_buffer)
+{
+    cout<<"Inside update_frequencies"<<endl;
+    string cur_word = "";
+    for(int i = 0 ; i<buffer.size() ; i++)
+    {
+        if(buffer[i] == ' ' || buffer[i] == ',' || buffer[i] == '\n')
+        {
+            frequency_map[cur_word] += 1;
+            cur_word = "";  
+        }
+        else 
+        {
+            cur_word += buffer[i];
+        }
+    }
+
+    if(buffer.back() == '\n' || buffer.back() == ',' || buffer.back() == ' ')
+    {
+        end_buffer = "";
+    }
+    else
+    {
+        end_buffer = cur_word;
+    }
+}
+
 int main()
 {
-
+    map<string,int> frequency_map;
     int clientSocket = connect_to_server();
     /*
         //recieving server test send message
@@ -48,8 +77,39 @@ int main()
 
     char buffer[1024] = {0};   
     //reading one message to see its contents
-    int no_bytes_read = receive_message(clientSocket,buffer,sizeof(buffer));
-    cout << "read no_bytes:" << no_bytes_read << endl;
-    cout << "message read is:" << buffer << endl;
+    // int no_bytes_read = receive_message(clientSocket,buffer,sizeof(buffer));
+    // while(no_bytes_read > 0)
+    // {
+    //     cout<<"no_bytes_read: "<<no_bytes_read<<endl;
+    //     cout<<"buffer "<< buffer<<endl;
+
+    //     clear_buffer(buffer,sizeof(buffer));
+    //     // cout<<"buffer "<< buffer<<endl;
+    //     no_bytes_read = receive_message(clientSocket,buffer,sizeof(buffer));
+    
+    // }
+    
+    string end_buffer = "";
+    while(true)
+    {
+        cout<<"insdie whilw true"<<endl;
+        int no_bytes_read = receive_message(clientSocket,buffer,sizeof(buffer));
+        if(no_bytes_read == 0 && end_buffer == "")
+        {
+            break;
+        }
+        string buffer_as_string;
+        buffer_as_string = end_buffer + buffer;
+        cout<<"buffer_as_string is "<<buffer_as_string<<endl;
+        update_frequencies(frequency_map,buffer_as_string,end_buffer);
+    }
+    // cout << "read no_bytes:" << no_bytes_read << endl;
+    // cout << "message read is:" << buffer << endl;
+
+    cout<<"Output Map"<<endl;
+    for(auto x : frequency_map)
+    {
+        cout<<x.first<<" "<<x.second<<endl;
+    }
     return 0;
 }

@@ -28,6 +28,13 @@ pair<int,int> connect_to_client(){
      serverAddress.sin_port = htons(8080);
      serverAddress.sin_addr.s_addr = INADDR_ANY;
 
+     int opt = 1;
+
+     if (setsockopt(serverSocket, SOL_SOCKET, SO_REUSEADDR | SO_REUSEPORT, &opt, sizeof(opt))) {
+        std::cerr << "setsockopt failed" << std::endl;
+        return {-1,-1};
+     }
+
      // binding socket.
      int bind_err_code =  bind(serverSocket, (struct sockaddr *)&serverAddress,
           sizeof(serverAddress));
