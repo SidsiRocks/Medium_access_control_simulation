@@ -1,5 +1,10 @@
 #include "helper.h"
 
+#define PACKET_TERMIN '\n'
+#define INVALID_OFFSET "$$"
+#define END_OF_FILE "EOF"
+#define WORD_SEP ','
+
 vector<string> loadWords(string filename)
 {
     ifstream file(filename);
@@ -10,7 +15,7 @@ vector<string> loadWords(string filename)
     vector<string>words;
     for(int i = 0 ; i<line.size() ; i++)
     {
-        if(line[i] == ',')
+        if(line[i] == WORD_SEP)
         {
             words.push_back(curWord);
             curWord = "";
@@ -24,58 +29,45 @@ vector<string> loadWords(string filename)
     return words;
 }
 string get_cur_offset_words(int offset,const vector<string>& words,int p){
-    if(offset > words.size()){ return "$$\n"; }
+    if(offset > words.size()){ return string(END_OF_FILE) + PACKET_TERMIN; }
     string result = "";
     int w_size = words.size();
     int upper_lmt = min((unsigned long)offset + p,words.size()+1);
     for(int j=offset;j<upper_lmt;j++){
-        string cur_word = (j == w_size) ? "EOF" : words[j];
-        result = (result + ",") + cur_word;
+        string cur_word = (j == w_size) ? END_OF_FILE : words[j];
+        result = (result + WORD_SEP) + cur_word;
     }
     return result;
 }
 
 vector<string> get_cur_offset_words(int offset, const vector<string>& words, int p , int k)
 {
-    if(offset > words.size())
-    {
-        return {"$$\n"};
-    }
+    if(offset > words.size()){ return {"$$\n"}; }
     vector<string> packets ;
     string cur_packet = "";
     
     for(int i = offset ; i<offset+k ; i++)
     {
-
-        if(i == words.size())
-        {
-            cur_packet += "EOF";
+        if(i == words.size()){
+            cur_packet += END_OF_FILE;
+            cur_packet += PACKET_TERMIN;
             packets.push_back(cur_packet);
             cout<<"returning packets"<<endl;
-            for(auto x : packets)
-            {
-                cout<<x<<endl;
-            }
+            for(auto x : packets){ cout<<x<<endl; }
             return packets;
         }
         cur_packet += words[i];
 
         if(i>=offset+p-1  && (i-offset+1)%p == 0)
         {
-            cur_packet += '\n';
+            cur_packet += PACKET_TERMIN;
             packets.push_back(cur_packet);
             cur_packet = "";
         }
-        else 
-        {
-            cur_packet += ',';
-        }
+        else{ cur_packet += WORD_SEP; }
     }
     cout<<"returning packets"<<endl;
-    for(auto x : packets)
-    {
-        cout<<x<<endl;
-    }
+    for(auto x : packets){ cout<<x<<endl; }
     return packets ;
 }
 
@@ -84,8 +76,8 @@ bool update_map_is_EOF(const string& server_msg,map<string,int>& no_occur){
 
     while(ss.good()){
         string cur_word;
-        getline(ss,cur_word,',');
-        if(cur_word != "EOF"){
+        getline(ss,cur_word,WORD_SEP);
+        if(cur_word != END_OF_FILE){
             no_occur[cur_word] += 1;        
         }else{
             return true;
@@ -95,39 +87,25 @@ bool update_map_is_EOF(const string& server_msg,map<string,int>& no_occur){
 }
 string fun(int offset , vector<string>&words,int k,int p)
 {
-    if(offset>words.size())
-    {
-        return "$$\n";
-    }
+    if(offset>words.size()){ return string(INVALID_OFFSET) + PACKET_TERMIN; }
     string result = "";
     
     for(int i = offset ; i<offset+k;  i+=p)
     {
         for(int j = i ; j<i+p ; j++)
         {
-            if(j == words.size())
-            {
-                result += "EOF\n";
+            if(j == words.size()){
+                result += string(END_OF_FILE) + PACKET_TERMIN;
                 return result;
             }
-            else 
-            {
+            else {
                 result += words[j];
-                if(j == i+p-1)
-                {
-                    result += '\n';
-                }
-                else
-                {
-                    result += ',';
-                }
-                // result += ',';
+                if(j == i+p-1){ result += '\n';}
+                else{ result += ','; }
             }
         }
-        // result += "\n";
     }
     return result;
-
 }
 
 int receive_message(int clientSocket,char* buffer,int buffer_size){
@@ -150,12 +128,3 @@ void send_message(int client_socket,const char* message,int message_len){
 void send_message(int client_socket,const string& message){
     send_message(client_socket,message.c_str(),message.size());
 }
-/*
-int main()
-{
-    string filename = "test_file.txt";
-    int k = 10 , p = 3;
-    vector<string>words = loadWords(filename);
-    string ans = fun(0,words,k,p);
-    cout<<ans<<endl;
-}*/

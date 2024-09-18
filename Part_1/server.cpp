@@ -59,40 +59,29 @@ pair<int,int> connect_to_client(){
      }
      return {serverSocket,clientSocket};
 }
-
+map<string,int> vector_to_map(const vector<string>& arr){
+     map<string,int> result;
+     for(const string& elm:arr){ result[elm] += 1;}
+     return result;
+}
 int main()
 {
      pair<int,int> client_server_socket = connect_to_client();
      int serverSocket = client_server_socket.first;
      int clientSocket = client_server_socket.second;
      
-     /*
-          // sending server test end message
-          const char* test_send_to_client = "Test Send to client";
-          //send(clientSocket,test_send_to_client,strlen(test_send_to_client),0);
-          send_message(clientSocket,test_send_to_client,strlen(test_send_to_client));
-          // recieving data
-          char buffer[1024] = {0};
-          //recv(clientSocket, buffer, sizeof(buffer), 0);
-          receive_message(clientSocket,buffer,sizeof(buffer));
-          cout << "Message from client: " << buffer
-               << endl;
-
-          // closing the socket.
-          close(serverSocket);
-     */
      char buffer[1024] = {0};
      receive_message(clientSocket,buffer,sizeof(buffer));
      int offset = stoi(buffer);
-     cout << "offset from server is: " << offset << endl;
      vector<string>all_words = loadWords("test_file.txt");
-     cout<<"All words are"<<endl;
-     for(auto x : all_words){
-          cout<<x<<endl;
-     }
      vector<string> all_packet_contents = get_cur_offset_words(offset,all_words,CONST_P,CONST_K);
      for(const string& cur_data:all_packet_contents){
           send_message(clientSocket,cur_data);
+     }
+
+     map<string,int> correct_result = vector_to_map(all_packet_contents);
+     for(auto key_occr_pair : correct_result){
+          cout << key_occr_pair.first << " " << key_occr_pair.second << endl;
      }
      return 0;
 }
