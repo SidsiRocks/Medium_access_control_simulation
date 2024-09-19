@@ -107,7 +107,7 @@ def plot_part_1():
         "server_ip" : "127.0.0.1",
         "server_port" : 8080,
         "k" : 10,
-        "input_file" : "test_file.txt",
+        "input_file" : "test_case.txt",
         "num_clients" : 5
     }
     avg_arr = []
