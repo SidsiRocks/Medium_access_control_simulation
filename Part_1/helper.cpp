@@ -13,7 +13,7 @@ using json = nlohmann::json;
 //may want to change cur_offset to long?
 
 string get_word_packet(int cur_offset,int p,vector<string>& allWords,bool& sent_EOF){
-    cout << "cur_offset: " << cur_offset << " p: " << p << endl;
+    //cout << "cur_offset: " << cur_offset << " p: " << p << endl;
 
     string result = "";
     int upper_limit = min(allWords.size(),(unsigned long)cur_offset + p);
@@ -71,7 +71,7 @@ PacketReader::~PacketReader(){
 void PacketReader::read_packets_into_queue(){
     clear_buffer(buffer,buffer_size);
     receive_message(socketId,buffer,buffer_size);
-    cout << "buffer after calling receive_message: " << buffer << endl;
+    //cout << "buffer after calling receive_message: " << buffer << endl;
 
     string_view buffer_as_str(buffer);
     int prev_new_line_indx = -1;
@@ -84,7 +84,7 @@ void PacketReader::read_packets_into_queue(){
             string cur_packet = prefix + string(buffer_as_str.substr(prev_new_line_indx + 1,packet_len));
             prefix = "";
 
-            cout << "PUSHING " << cur_packet << " INTO THE QUEUE" << endl;
+            //cout << "PUSHING " << cur_packet << " INTO THE QUEUE" << endl;
             packet_queue.push(cur_packet);
 
             prev_new_line_indx = cur_new_line_indx;
@@ -116,7 +116,7 @@ string PacketReader::read_packet_new(){
     }
     string result = packet_queue.front();
     packet_queue.pop();
-    cout << "POPED " << result << " FROM THE QUEUE NEW SIZE IS: " << packet_queue.size() << endl;
+    //cout << "POPED " << result << " FROM THE QUEUE NEW SIZE IS: " << packet_queue.size() << endl;
     return result;
 }
 
@@ -129,7 +129,7 @@ bool PacketReader::read_packet_helper(char* buffer,string& cur_packet){
             break;
         }
     }
-    cout << "packet_end_indx: " << packet_end_indx << endl;
+    //cout << "packet_end_indx: " << packet_end_indx << endl;
     if(packet_end_indx != -1){
         cur_packet = prefix + string(buffer_as_str.substr(0,packet_end_indx));
         int length_left = buffer_as_str.size() - (packet_end_indx + 1);
@@ -186,8 +186,8 @@ vector<string> get_cur_offset_words(int offset, const vector<string>& words, int
             cur_packet += END_OF_FILE;
             cur_packet += PACKET_TERMIN;
             packets.push_back(cur_packet);
-            cout<<"returning packets"<<endl;
-            for(auto x : packets){ cout<<x<<endl; }
+            //cout<<"returning packets"<<endl;
+            //for(auto x : packets){ cout<<x<<endl; }
             return packets;
         }
         cur_packet += words[i];
@@ -200,8 +200,8 @@ vector<string> get_cur_offset_words(int offset, const vector<string>& words, int
         }
         else{ cur_packet += WORD_SEP; }
     }
-    cout<<"returning packets"<<endl;
-    for(auto x : packets){ cout<<x<<endl; }
+    //cout<<"returning packets"<<endl;
+    //for(auto x : packets){ cout<<x<<endl; }
     return packets ;
 }
 
