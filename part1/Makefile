@@ -9,6 +9,8 @@ server:
 	./out/server
 client:
 	./out/client
+plot:
+	python3 plot.py
 clear: 
 	rm -f ./out/server
 	rm -f ./out/client
