@@ -55,6 +55,9 @@ bool update_frequencies_new(map<string,int>& frequency_map,const string& word_pa
     for(int i=0;i<word_packet.size();i++){
         //replace with word_sep later
         if(word_packet[i] == ','){
+            //ask if can assume words non empty
+            //need this because both , and new line at end of packet
+            if(cur_word == ""){ break; }
             if(cur_word == "EOF"){
                 return true;
             }
@@ -68,8 +71,10 @@ bool update_frequencies_new(map<string,int>& frequency_map,const string& word_pa
     if(cur_word == "EOF"){
         return true;
     }
-    frequency_map[cur_word] += 1;
-    num_words_read += 1;
+    if(cur_word != ""){
+        frequency_map[cur_word] += 1;
+        num_words_read += 1;
+    }
     return false;
 }
 int connect_to_server_new(int portNumber,string server_ip){

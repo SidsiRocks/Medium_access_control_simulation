@@ -18,21 +18,12 @@ string get_word_packet(int cur_offset,int p,vector<string>& allWords,bool& sent_
     string result = "";
     int upper_limit = min(allWords.size(),(unsigned long)cur_offset + p);
     
-    bool prev_empty = true;
     for(int indx=cur_offset;indx < upper_limit;indx++){
-        prev_empty = false;
-        if(indx != upper_limit - 1){
-            result = result + allWords[indx] + WORD_SEP;
-        }else{
-            result = result + allWords[indx];
-        }
+        result = result + allWords[indx] + WORD_SEP;
     }
-    if(cur_offset + p > allWords.size()){
-        if(!prev_empty){        
-            result = result + WORD_SEP + END_OF_FILE;
-        }else{
-            result = result + END_OF_FILE;
-        }
+    //also have to include EOF if sent last word
+    if(cur_offset + p >= allWords.size()){
+        result = result + END_OF_FILE;
         sent_EOF = true;
     }else{ sent_EOF = false; }
     result = result + PACKET_TERMIN;
