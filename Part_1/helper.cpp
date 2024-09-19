@@ -165,7 +165,7 @@ vector<string> loadWords(string filename)
         words.push_back(curWord);
         curWord = "";
     }
-    cout << "ALL WORDS SIZE: " << words.size() << endl;
+    //cout << "ALL WORDS SIZE: " << words.size() << endl;
     return words;
 }
 string get_cur_offset_words(int offset,const vector<string>& words,int p){

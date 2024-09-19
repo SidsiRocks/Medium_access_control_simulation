@@ -87,12 +87,12 @@ int connect_to_server_new(int portNumber,string server_ip){
     //while loop ensures it keeps trying to connect
     //might be useful for multi thread
     while(conct_error_code == -1){
-        cerr << "connect() error errno " << errno << endl;
-        perror("connect");
-        //111 corrrespinds to connection rejected
         if(errno != 111){
+            cerr << "connect() error errno " << errno << endl;
+            perror("connect");
             exit(1);        
         }
+        //111 corrrespinds to connection rejected
         conct_error_code = connect(clientSocket,(struct sockaddr*)&serverAddress,sizeof(serverAddress));
     }
     return clientSocket;
@@ -129,9 +129,9 @@ bool read_k_words(PacketReader& word_packets,map<string,int>& freqMap,int k){
     }
     return false;
 }
-void print_freq_map(map<string,int>& freq_map){
+void print_freq_map(map<string,int>& freq_map,ostream& file_to_write){
     for(const pair<string,int>& key_val:freq_map){
-        cout << key_val.first << "," << key_val.second << endl;
+        file_to_write << key_val.first << "," << key_val.second << endl;
     }
 }
 void client_main(){
@@ -156,8 +156,9 @@ void client_main(){
 
     //cout << "============================" << endl;
     //cout << "FREQUENCY MAP" << endl;
-    print_freq_map(freqMap);
-
+    ofstream output_file("output.txt");
+    print_freq_map(freqMap,output_file);
+    output_file.close();
     close(clientSocket);
 }
 
