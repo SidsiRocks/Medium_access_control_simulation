@@ -49,8 +49,9 @@ void update_frequencies(map<string,int>& frequency_map , const string& buffer , 
     end_buffer = char_is_terminator(buffer.back()) ? "" : cur_word;
 }
 //returns true if contains EOF
-bool update_frequencies_new(map<string,int>& frequency_map,const string& word_packet){
+bool update_frequencies_new(map<string,int>& frequency_map,const string& word_packet,int& num_words_read){
     string cur_word = "";
+    num_words_read = 0;
     for(int i=0;i<word_packet.size();i++){
         //replace with word_sep later
         if(word_packet[i] == ','){
@@ -58,6 +59,7 @@ bool update_frequencies_new(map<string,int>& frequency_map,const string& word_pa
                 return true;
             }
             frequency_map[cur_word] += 1;
+            num_words_read += 1;
             cur_word = "";
         }else{
             cur_word += word_packet[i];
@@ -67,6 +69,7 @@ bool update_frequencies_new(map<string,int>& frequency_map,const string& word_pa
         return true;
     }
     frequency_map[cur_word] += 1;
+    num_words_read += 1;
     return false;
 }
 int connect_to_server_new(int portNumber,string server_ip){
@@ -93,11 +96,31 @@ void send_offset(int offset,int clientSocket){
     send_message(clientSocket,offset_str);
     cout << "sent message" << endl;
 }
-string read_word_packet(PacketReader& word_packets,map<string,int>& freqMap,bool& read_EOF){
-    string word_packet = word_packets.read_packet();
+string read_word_packet(PacketReader& word_packets){
+    string word_packet = word_packets.read_packet_new();
     cout << "word_packet is: " << word_packet << endl;
-    read_EOF = update_frequencies_new(freqMap,word_packet);
     return word_packet;
+}
+//returns true if EOF was encountered
+bool read_k_words(PacketReader& word_packets,map<string,int>& freqMap,int k){
+    int num_word_read = 0;
+    while(num_word_read < k){
+        string cur_word_packet = read_word_packet(word_packets);
+        int cur_word_read;
+        bool read_EOF = update_frequencies_new(freqMap,cur_word_packet,cur_word_read);
+        num_word_read += cur_word_read;
+        cout << "cur_word_read: " << cur_word_read << " cur_word_packet: " << cur_word_packet << " num_word_read: " << num_word_read << endl;
+
+        cout << "+++++++++++++++" << endl;
+        cout << "cur_word_packet: " << endl;
+        cout << cur_word_packet << endl;
+        cout << "+++++++++++++++" << endl;
+
+        if(read_EOF){
+            return true;
+        }
+    }
+    return false;
 }
 void print_freq_map(map<string,int>& freq_map){
     for(const pair<string,int>& key_val:freq_map){
@@ -117,8 +140,10 @@ void client_main(){
     bool readEOF = false;
     int offset = 0;
     while(!readEOF){
+        cout << "readEOF: " << (readEOF ? "true" : "false" ) << endl;
         send_offset(offset,clientSocket);
-        string word_packet = read_word_packet(word_packet_reader,freqMap,readEOF);
+        //string word_packet = read_word_packet(word_packet_reader,freqMap,readEOF);
+        readEOF = read_k_words(word_packet_reader,freqMap,config.k);
         offset += config.k;
     }    
 

@@ -8,6 +8,7 @@
 #include <netinet/in.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <queue>
 using namespace std;
 
 #define CONST_K 20
@@ -29,12 +30,16 @@ struct PacketReader{
     char* buffer;
     int buffer_size;
     int socketId;
+    
+    queue<string> packet_queue;
     PacketReader(int socketId);
     ~PacketReader();
     bool read_packet_helper(char* buffer,string& cur_packet);
     
     string send_prev_queue_packet();
-    string read_packet();
+    void read_packets_into_queue();
+    //string read_packet();
+    string read_packet_new();
 };
 string get_word_packet(int cur_offset,int p,vector<string>& allWords,bool& sent_EOF);
 

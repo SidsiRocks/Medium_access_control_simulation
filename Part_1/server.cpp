@@ -139,7 +139,7 @@ bool send_k_words(int i_offset,int k,int p,vector<string>& all_words,int clientS
      return sent_EOF;
 }
 int read_offset(PacketReader& read_client){
-     string offset = read_client.read_packet();
+     string offset = read_client.read_packet_new();
      cout << "OFFSET IS: " << offset << endl;
      int i_offset = stoi(offset); 
      cout << "i_offset is: " << i_offset << endl;

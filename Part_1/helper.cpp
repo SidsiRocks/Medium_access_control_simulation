@@ -68,6 +68,32 @@ PacketReader::PacketReader(int socketId){
 PacketReader::~PacketReader(){
     delete[] buffer;
 }
+void PacketReader::read_packets_into_queue(){
+    clear_buffer(buffer,buffer_size);
+    receive_message(socketId,buffer,buffer_size);
+    cout << "buffer after calling receive_message: " << buffer << endl;
+
+    string_view buffer_as_str(buffer);
+    int prev_new_line_indx = -1;
+    int buffer_str_size = buffer_as_str.size();
+    for(int i=0;i<buffer_str_size;i++){
+        if(buffer_as_str[i] == '\n'){
+            int cur_new_line_indx = i;
+            int packet_len = cur_new_line_indx - prev_new_line_indx - 1;
+            
+            string cur_packet = prefix + string(buffer_as_str.substr(prev_new_line_indx + 1,packet_len));
+            prefix = "";
+
+            cout << "PUSHING " << cur_packet << " INTO THE QUEUE" << endl;
+            packet_queue.push(cur_packet);
+
+            prev_new_line_indx = cur_new_line_indx;
+        }
+    }
+    int length_left = buffer_str_size - prev_new_line_indx - 1;
+    prefix = string(buffer_as_str.substr(prev_new_line_indx + 1,length_left));
+}
+/*
 string PacketReader::read_packet(){
     cout << "entered read packet" << endl;
     string cur_packet = "";
@@ -83,8 +109,16 @@ string PacketReader::read_packet(){
         packet_finished = read_packet_helper(buffer,cur_packet);
     }
     return cur_packet;
+}*/
+string PacketReader::read_packet_new(){
+    if(packet_queue.empty()){
+        read_packets_into_queue();
+    }
+    string result = packet_queue.front();
+    packet_queue.pop();
+    cout << "POPED " << result << " FROM THE QUEUE NEW SIZE IS: " << packet_queue.size() << endl;
+    return result;
 }
-
 
 bool PacketReader::read_packet_helper(char* buffer,string& cur_packet){
     string_view buffer_as_str(buffer);
