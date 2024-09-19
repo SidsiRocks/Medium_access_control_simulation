@@ -1,9 +1,110 @@
 #include "helper.h"
+#include <fstream>
+#include <iostream>
+#include "json.hpp"
 
 #define PACKET_TERMIN '\n'
 #define INVALID_OFFSET "$$"
 #define END_OF_FILE "EOF"
 #define WORD_SEP ','
+using namespace std;
+using json = nlohmann::json;
+//cur_offset need not be original offset sent as it would be in the list [offset,offset+p,offset+2p,.....]
+//may want to change cur_offset to long?
+
+string get_word_packet(int cur_offset,int p,vector<string>& allWords,bool& sent_EOF){
+    cout << "cur_offset: " << cur_offset << " p: " << p << endl;
+
+    string result = "";
+    int upper_limit = min(allWords.size(),(unsigned long)cur_offset + p);
+    
+    bool prev_empty = true;
+    for(int indx=cur_offset;indx < upper_limit;indx++){
+        prev_empty = false;
+        if(indx != upper_limit - 1){
+            result = result + allWords[indx] + WORD_SEP;
+        }else{
+            result = result + allWords[indx];
+        }
+    }
+    if(cur_offset + p > allWords.size()){
+        if(!prev_empty){        
+            result = result + WORD_SEP + END_OF_FILE;
+        }else{
+            result = result + END_OF_FILE;
+        }
+        sent_EOF = true;
+    }else{ sent_EOF = false; }
+    result = result + PACKET_TERMIN;
+    return result;
+}
+bool valid_offset(int offset,int k,vector<string>& allWords){
+    return (offset%k == 0 && offset < allWords.size());
+}
+void clear_buffer(char* buffer,int buffer_size){
+    memset(buffer,'\0',buffer_size);
+}
+
+ConfigFile::ConfigFile(string config_file_path){
+    ifstream config_file(config_file_path,ios_base::in);
+    json j = json::parse(config_file);
+
+    server_ip = j.at("server_ip");        
+    server_port = j.at("server_port");
+    input_file = j.at("input_file");
+    num_clients = j.at("num_clients");
+    k = j.at("k");
+    p = j.at("p");
+}
+
+PacketReader::PacketReader(int socketId){
+    prefix = "";
+    packet_terminator = '\n';
+
+    this->socketId = socketId;
+    buffer_size = 1024;
+    buffer = new char[buffer_size];
+}
+PacketReader::~PacketReader(){
+    delete[] buffer;
+}
+string PacketReader::read_packet(){
+    cout << "entered read packet" << endl;
+    string cur_packet = "";
+
+    clear_buffer(buffer,buffer_size);
+    receive_message(socketId,buffer,buffer_size);
+    cout << "buffer after calling receive_message: " << buffer << endl;
+    bool packet_finished = read_packet_helper(buffer,cur_packet);
+    while(!packet_finished){
+        clear_buffer(buffer,buffer_size);
+        receive_message(socketId,buffer,buffer_size);
+        cout << "buffer after calling receive_message: " << buffer << endl;
+        packet_finished = read_packet_helper(buffer,cur_packet);
+    }
+    return cur_packet;
+}
+
+
+bool PacketReader::read_packet_helper(char* buffer,string& cur_packet){
+    string_view buffer_as_str(buffer);
+    int packet_end_indx = -1;
+    for(int i=0;i<buffer_as_str.size();i++){
+        if(buffer_as_str[i] == '\n'){
+            packet_end_indx = i;
+            break;
+        }
+    }
+    cout << "packet_end_indx: " << packet_end_indx << endl;
+    if(packet_end_indx != -1){
+        cur_packet = prefix + string(buffer_as_str.substr(0,packet_end_indx));
+        int length_left = buffer_as_str.size() - (packet_end_indx + 1);
+        prefix = string(buffer_as_str.substr(packet_end_indx+1,length_left));
+        return true;
+    }
+    prefix = prefix + string(buffer_as_str);
+    return false;
+}
 
 vector<string> loadWords(string filename)
 {
@@ -39,7 +140,6 @@ string get_cur_offset_words(int offset,const vector<string>& words,int p){
     }
     return result;
 }
-
 vector<string> get_cur_offset_words(int offset, const vector<string>& words, int p , int k)
 {
     if(offset > words.size()){ return {"$$\n"}; }

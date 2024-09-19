@@ -1,2 +1,5 @@
 /out/server
 /out/client
+client_temp.txt
+json_test
+.gitignore

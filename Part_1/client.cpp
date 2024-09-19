@@ -6,6 +6,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 #include "helper.h"
+#include <arpa/inet.h>
 #include <map>
 using namespace std;
 
@@ -23,9 +24,6 @@ int connect_to_server(){
     // sending connection request
     connect(clientSocket, (struct sockaddr *)&serverAddress,sizeof(serverAddress));
     return clientSocket;
-}
-void clear_buffer(char* buffer,int buffer_size){
-    memset(buffer,'\0',buffer_size);
 }
 bool char_is_terminator(char cur_chr){
     switch(cur_chr){
@@ -50,9 +48,90 @@ void update_frequencies(map<string,int>& frequency_map , const string& buffer , 
     }
     end_buffer = char_is_terminator(buffer.back()) ? "" : cur_word;
 }
+//returns true if contains EOF
+bool update_frequencies_new(map<string,int>& frequency_map,const string& word_packet){
+    string cur_word = "";
+    for(int i=0;i<word_packet.size();i++){
+        //replace with word_sep later
+        if(word_packet[i] == ','){
+            if(cur_word == "EOF"){
+                return true;
+            }
+            frequency_map[cur_word] += 1;
+            cur_word = "";
+        }else{
+            cur_word += word_packet[i];
+        }
+    }
+    if(cur_word == "EOF"){
+        return true;
+    }
+    frequency_map[cur_word] += 1;
+    return false;
+}
+int connect_to_server_new(int portNumber,string server_ip){
+    int clientSocket = socket(AF_INET,SOCK_STREAM,0);
+    //i don't think have to add re use port logic here but will check
+    sockaddr_in serverAddress;
+    memset(&serverAddress,0,sizeof(serverAddress));
+    serverAddress.sin_family = AF_INET;
+    serverAddress.sin_port = htons(portNumber);
+    serverAddress.sin_addr.s_addr = inet_addr(server_ip.c_str());
+
+    //add error checking for this later perhaps
+    int conct_error_code = connect(clientSocket,(struct sockaddr*)&serverAddress,sizeof(serverAddress));
+    if(conct_error_code == -1){
+        cout << "connect() error" << endl;
+        perror("connect");
+        exit(1);
+    }
+    return clientSocket;
+}
+void send_offset(int offset,int clientSocket){
+    string offset_str = to_string(offset) + '\n';
+    cout << "offset_str: " << offset_str << endl;
+    send_message(clientSocket,offset_str);
+    cout << "sent message" << endl;
+}
+string read_word_packet(PacketReader& word_packets,map<string,int>& freqMap,bool& read_EOF){
+    string word_packet = word_packets.read_packet();
+    cout << "word_packet is: " << word_packet << endl;
+    read_EOF = update_frequencies_new(freqMap,word_packet);
+    return word_packet;
+}
+void print_freq_map(map<string,int>& freq_map){
+    for(const pair<string,int>& key_val:freq_map){
+        cout << key_val.first << "," << key_val.second << endl;
+    }
+}
+void client_main(){
+    string config_file_path = "config.json";
+    ConfigFile config(config_file_path);
+    cout << "read config file" << endl;
+
+    int clientSocket = connect_to_server_new(config.server_port,config.server_ip);
+    PacketReader word_packet_reader(clientSocket);
+    cout << "created client socket" << endl;    
+
+    map<string,int> freqMap;
+    bool readEOF = false;
+    int offset = 0;
+    while(!readEOF){
+        send_offset(offset,clientSocket);
+        string word_packet = read_word_packet(word_packet_reader,freqMap,readEOF);
+        offset += config.k;
+    }    
+
+    cout << "============================" << endl;
+    cout << "FREQUENCY MAP" << endl;
+    print_freq_map(freqMap);
+
+    close(clientSocket);
+}
 
 int main()
 {
+    /*
     map<string,int> frequency_map;
     int clientSocket = connect_to_server();
     int offset = 0;
@@ -86,4 +165,6 @@ int main()
         cout<<x.first<<" "<<x.second<<endl;
     }
     return 0;
+    */
+   client_main();
 }

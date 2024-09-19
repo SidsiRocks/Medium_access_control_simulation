@@ -8,10 +8,11 @@
 #include <fstream>
 #include <vector>
 #include "helper.h"
+#include <arpa/inet.h>
 using namespace std;
 
 
-pair<int,int> connect_to_client(){
+pair<int,int> connect_to_clients(){
      // creating socket
      string test_file_path = "test_file.txt";
      vector<string> all_words = loadWords(test_file_path);
@@ -64,16 +65,131 @@ map<string,int> vector_to_map(const vector<string>& arr){
      for(const string& elm:arr){ result[elm] += 1;}
      return result;
 }
+int create_server_listen_socket(int port_number,string server_ip){
+     int serverSocket = socket(AF_INET,SOCK_STREAM,0);
+     if(serverSocket == -1){
+          cout << "socket() err_no: " << errno << endl;
+          cout << "port_number: " << port_number << " server_ip: " << server_ip << endl;
+          perror("socket");
+          exit(1);    
+     }
+     int optval = 1;
+     int sock_opt_error = setsockopt(serverSocket,SOL_SOCKET,SO_REUSEADDR,&optval,sizeof(optval));
+     if(sock_opt_error == -1){
+          cout << "setsockopt() err_no: " << errno << endl;
+          cout << "port_number: " << port_number << " server_ip: " << server_ip << endl;
+          perror("setsockopt");
+          exit(1);
+     }
+
+     sockaddr_in serverAddress;
+     memset(&serverAddress,0,sizeof(serverAddress));
+     serverAddress.sin_family = AF_INET;
+     serverAddress.sin_port = htons(port_number);
+     serverAddress.sin_addr.s_addr = inet_addr(server_ip.c_str());
+
+     int opt = 1;
+
+     int bind_error_code = bind(serverSocket,(struct sockaddr *)&serverAddress,sizeof(serverAddress));
+     if(bind_error_code == -1){
+          cout << "bind() err_no: " << errno << endl;
+          cout << "port_number: " << port_number << " server_ip: " << server_ip << endl;
+          perror("bind");
+          exit(1);
+     }
+     return serverSocket;
+} 
+int listen_and_accept_client(int serverSocket){
+     // listening to the assigned socket
+     int listen_err_code = listen(serverSocket, 5);
+     if(listen_err_code == -1){
+          cout << "listen() err_no: " << listen << endl;
+          cout << "serverSocket: " << serverSocket << endl;
+          perror("listen");
+          exit(1);
+     }
+     // accepting connection request
+     int clientSocket = accept(serverSocket,nullptr,nullptr);
+     if(clientSocket == -1){
+          cout << "accept() err_no: " << listen << endl;
+          cout << "serverSocket: " << serverSocket << endl;
+          perror("accept");
+          exit(1); 
+     }
+     return clientSocket;
+}
+bool send_k_words(int i_offset,int k,int p,vector<string>& all_words,int clientSocket){
+     int words_left = k;
+     int cur_offset = i_offset;
+     
+     bool sent_EOF = false;
+     while(words_left >= p){
+          string word_packet = get_word_packet(cur_offset,p,all_words,sent_EOF);
+          cout << "sending word_packet: " << word_packet << endl;
+          send_message(clientSocket,word_packet);
+          cur_offset += p;
+          words_left = words_left - p;
+          if(sent_EOF){ break;}
+     }
+     if(words_left != 0 && !sent_EOF){
+          string word_packet = get_word_packet(cur_offset,words_left,all_words,sent_EOF);
+          cout << "sending word_packet: " << word_packet << endl;
+          send_message(clientSocket,word_packet);
+     }
+     return sent_EOF;
+}
+int read_offset(PacketReader& read_client){
+     string offset = read_client.read_packet();
+     cout << "OFFSET IS: " << offset << endl;
+     int i_offset = stoi(offset); 
+     cout << "i_offset is: " << i_offset << endl;
+     return i_offset;
+}
+void handle_client(int clientSocket,vector<string>& all_words,const ConfigFile& config){
+     int k = config.k;
+     int p = config.p;
+     cout << "config.k: " << config.k << endl;
+     cout << "config.p: " << config.p << endl;
+     PacketReader read_client(clientSocket);
+
+     int i_offset = read_offset(read_client);
+     bool sent_EOF = send_k_words(i_offset,k,p,all_words,clientSocket);
+     while(!sent_EOF){
+          i_offset = read_offset(read_client);
+          sent_EOF = send_k_words(i_offset,k,p,all_words,clientSocket);
+     }
+
+     //string word_packet = get_word_packet(i_offset,p,all_words,sent_EOF);
+     //send_message(clientSocket,word_packet);
+
+     close(clientSocket);
+}
+void server_main(){
+     //server initialisation
+     string config_file_path = "config.json";
+     ConfigFile config(config_file_path);
+     vector<string> allWords = loadWords(config.input_file);
+     cout << "Loaded all words " << endl;
+     int serverSocket = create_server_listen_socket(config.server_port,config.server_ip);
+     cout << "created server socket" << endl;
+
+     //client management code
+     int clientSocket = listen_and_accept_client(serverSocket);
+     cout << "received client socket" << endl;
+     handle_client(clientSocket,allWords,config);
+     close(serverSocket);
+}
 int main()
 {
-     pair<int,int> client_server_socket = connect_to_client();
+     /*
+     pair<int,int> client_server_socket = connect_to_clients();
      int serverSocket = client_server_socket.first;
      int clientSocket = client_server_socket.second;
      
      char buffer[1024] = {0};
      receive_message(clientSocket,buffer,sizeof(buffer));
      int offset = stoi(buffer);
-     vector<string>all_words = loadWords("test_file.txt");
+     vector<string> all_words = loadWords("test_file.txt");
      vector<string> all_packet_contents = get_cur_offset_words(offset,all_words,CONST_P,CONST_K);
      for(const string& cur_data:all_packet_contents){
           send_message(clientSocket,cur_data);
@@ -84,4 +200,6 @@ int main()
           cout << key_occr_pair.first << " " << key_occr_pair.second << endl;
      }
      return 0;
+     */
+    server_main();
 }
