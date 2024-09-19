@@ -1,0 +1,8 @@
+{
+    "server_ip": "127.100.134.12",
+    "server_port": 8040,
+    "k": 9,
+    "p": 3,
+    "input_file": "test_case.txt",
+    "num_clients": 5
+}
