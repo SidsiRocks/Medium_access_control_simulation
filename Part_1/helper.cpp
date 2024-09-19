@@ -143,24 +143,29 @@ bool PacketReader::read_packet_helper(char* buffer,string& cur_packet){
 vector<string> loadWords(string filename)
 {
     ifstream file(filename);
-    string word;
     string line ;
-    file>>line;
     string curWord = "";
-    vector<string>words;
-    for(int i = 0 ; i<line.size() ; i++)
-    {
-        if(line[i] == WORD_SEP)
+    vector<string> words;
+    
+    //change this to follow exact format changing code like this so that works with both
+    while(file >> line){
+        //cout << "READ LINE: " << line << endl;
+        for(int i = 0 ; i<line.size() ; i++)
         {
-            words.push_back(curWord);
-            curWord = "";
+            if(line[i] == ',' || line[i] == ' ' || line[i] == '\n')
+            {
+                words.push_back(curWord);
+                curWord = "";
+            }
+            else
+            {
+                curWord += line[i];
+            }
         }
-        else
-        {
-            curWord += line[i];
-        }
+        words.push_back(curWord);
+        curWord = "";
     }
-    words.push_back(curWord);
+    cout << "ALL WORDS SIZE: " << words.size() << endl;
     return words;
 }
 string get_cur_offset_words(int offset,const vector<string>& words,int p){
