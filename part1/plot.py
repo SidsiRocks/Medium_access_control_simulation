@@ -115,7 +115,7 @@ def plot_part_1():
     upper_arr = []
     for p in p_range:
         test_config_dict["p"] = p
-        cur_times = get_times(lambda : run_part_1_time(test_config_dict),2)
+        cur_times = get_times(lambda : run_part_1_time(test_config_dict),10)
         print("cur_times is:",cur_times)
         stat_dict = get_statistics(cur_times)
         
@@ -126,7 +126,7 @@ def plot_part_1():
         lower_arr.append(lower_bound)
         upper_arr.append(upper_bound)
     plot_data(p_range,avg_arr,lower_arr,upper_arr,"p","avg_time")
-    write_data(avg_time,lower_arr,upper_arr,"plot_log.txt")
+    write_data(avg_arr,lower_arr,upper_arr,"plot_log.txt")
 def main() :
     experiment_values = list(range(1,34,4))
     number_of_experiments = len(experiment_values)

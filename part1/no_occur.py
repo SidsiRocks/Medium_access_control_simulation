@@ -27,16 +27,16 @@ def occr_file_to_dict(file_name):
 def check_occur_file_with_word_file(occur_file_path,word_file_path):
     occur_dict_cal =  arr_to_dict(file_to_word_lst(word_file_path))
     occur_dict_actual = occr_file_to_dict(occur_file_path)
-    print(occur_dict_cal)
-    print(occur_dict_actual)
+    #print(occur_dict_cal)
+    #print(occur_dict_actual)
     return occur_dict_cal == occur_dict_actual
 
+if __name__ == "__main__":
+    word_file_name = "test_case.txt"
+    freq_file_name = "output.txt"
 
-word_file_name = "test_case.txt"
-freq_file_name = "output.txt"
-
-result = check_occur_file_with_word_file(freq_file_name,word_file_name)
-if result:
-    print("FREQUENCY AND WORD FILE MATCH")
-else:
-    print("FREQUENCY AND WORD FILE DO NOT MATCH")
+    result = check_occur_file_with_word_file(freq_file_name,word_file_name)
+    if result:
+        print("FREQUENCY AND WORD FILE MATCH")
+    else:
+        print("FREQUENCY AND WORD FILE DO NOT MATCH")

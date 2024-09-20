@@ -1,8 +1,1 @@
-{
-    "server_ip": "127.0.100.1",
-    "server_port": 8043,
-    "k": 9,
-    "p": 3,
-    "input_file": "test_case.txt",
-    "num_clients": 5
-}
+{"server_ip": "127.0.0.1", "server_port": 8080, "k": 10, "input_file": "test_case.txt", "num_clients": 5, "p": 4}

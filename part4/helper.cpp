@@ -299,15 +299,32 @@ int receive_message(int clientSocket, char *buffer, int buffer_size)
     }
     return no_bytes_read;
 }
-void send_message(int client_socket, const char *message, int message_len)
-{
-    int error_code = send(client_socket, message, message_len, 0);
-    if (error_code == -1)
-    {
-        cout << "send() err_no: " << errno << endl;
+int send_message_helper(int client_socket,const char* message,int message_len){
+    int length_sent = send(client_socket,message,message_len,0);
+    if(length_sent == -1){
+        cerr << "send() err_no: " << errno << endl;
         perror("send");
-        exit(1);
+        exit(1);        
     }
+    return length_sent;
+}
+void send_message(int client_socket,const char* message,int message_len){
+    const char* cur_msg_send = message;
+    const char* msg_end = message + message_len;
+    while(cur_msg_send < msg_end){
+        int len_sent = send_message_helper(client_socket,message,message_len);
+        cur_msg_send = cur_msg_send + len_sent;
+    }
+     /*
+     int error_code_or_len = send(client_socket,message,message_len,0);
+     if(error_code_or_len == -1){
+          cout << "send() err_no: " << errno << endl;
+          perror("send");
+          exit(1);
+     }else{
+
+     }
+     */
 }
 void send_message(int client_socket, const string &message)
 {

@@ -26,8 +26,20 @@ struct ThreadArgs
     ThreadArgs(vector<string> &words, int k, int p, int clientSocket) : allWords(words), k(k), p(p), clientSocket(clientSocket) {}
 };
 
-
-
+struct HandleKargs{
+    int k;
+    int p;
+    int offset;
+    int clientSocket;
+    vector<string>& all_words;
+    HandleKargs(int k,int p,int offset,int clientSocket,vector<string>& all_words): 
+    all_words(all_words),k(k),p(p),
+    offset(offset),clientSocket(clientSocket){}
+};
+struct ListenReqArgs{
+    queue<pair<int,int>>& client_id_offset_q;
+    ListenReqArgs(queue<pair<int,int>>& client_id_offset_q):client_id_offset_q(client_id_offset_q){}
+};
 // pair<int,int> connect_to_clients(){
 //      // creating socket
 //      string test_file_path = "test_file.txt";
@@ -176,6 +188,22 @@ int read_offset(PacketReader &read_client)
     int i_offset = stoi(offset);
     // cout << "i_offset is: " << i_offset << endl;
     return i_offset;
+}
+void handle_k_word_client(int k,int p,int offset,int clientSocket,vector<string>& all_words,vector<bool>& con_stat){
+    bool sent_EOF = send_k_words(offset,k,p,all_words,clientSocket);
+    //how to close connection when received sent EOF
+    if(sent_EOF){
+        con_stat[client_id] = false;
+        close(clientSocket);
+    }
+}
+void* handle_k_word_wrapper(void* args){
+    HandleKargs* k_args = (HandleKargs*) args;
+    handle_k_word_client(k_args->k,k_args->p,k_args->offset,k_args->clientSocket,k_args->all_words);
+    return NULL;
+}
+void read_offset_handler(PacketReader& reader,queue<pair<int,int>>& q){
+    
 }
 void *handle_client(void *args)
 {
