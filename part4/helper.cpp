@@ -108,7 +108,7 @@ void PacketReader::read_packets_into_queue()
             int cur_new_line_indx = i;
             int packet_len = cur_new_line_indx - prev_new_line_indx - 1;
 
-            cout << "prev_new_line_indx: " << prev_new_line_indx << " cur_new_line_indx: " << cur_new_line_indx << " packet_len: " << packet_len << endl;
+            //cout << "prev_new_line_indx: " << prev_new_line_indx << " cur_new_line_indx: " << cur_new_line_indx << " packet_len: " << packet_len << endl;
             string cur_packet = prefix + string(buffer_as_str.substr(prev_new_line_indx + 1, packet_len));
             prefix = "";
 
@@ -119,9 +119,9 @@ void PacketReader::read_packets_into_queue()
         }
     }
     int length_left = buffer_str_size - prev_new_line_indx - 1;
-    cout << "buffer_str_size: " << buffer_str_size << endl;
-    cout << "length_left: " << length_left << endl;
-    cout << "prev_new_line_indx: " << prev_new_line_indx << endl;
+    //cout << "buffer_str_size: " << buffer_str_size << endl;
+    //cout << "length_left: " << length_left << endl;
+    //cout << "prev_new_line_indx: " << prev_new_line_indx << endl;
     prefix = string(buffer_as_str.substr(prev_new_line_indx + 1, length_left));
 }
 /*

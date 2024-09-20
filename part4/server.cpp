@@ -420,7 +420,7 @@ void server_main(){
     queue<pair<int,int>> q;
     vector<pthread_t> client_threads;
     int client_indx = 0;
-    while(true){
+    while(client_indx < config.num_clients){
         int clientSocket = accept(serverSocket, nullptr, nullptr);
         if (clientSocket == -1)
         {

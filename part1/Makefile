@@ -4,7 +4,7 @@ build:
 	g++ server.cpp helper.cpp -o ./out/server
 
 run:
-	( ./out/server) & (./out/client) 
+	( ./out/server | tee a.txt) & (./out/client | tee b.txt) && fg
 server:
 	./out/server
 client:
