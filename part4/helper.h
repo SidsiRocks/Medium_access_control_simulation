@@ -33,6 +33,8 @@ struct PacketReader{
     
     queue<string> packet_queue;
     PacketReader(int socketId);
+    PacketReader(PacketReader&& reader);
+    PacketReader(const PacketReader& reader);
     ~PacketReader();
     bool read_packet_helper(char* buffer,string& cur_packet);
     
@@ -43,6 +45,7 @@ struct PacketReader{
 };
 string get_word_packet(int cur_offset,int p,vector<string>& allWords,bool& sent_EOF);
 
+bool is_last_offset(int offset,int k,vector<string>& allWords);
 bool valid_offset(int offset,int k,vector<string>& allWords);
 void clear_buffer(char* buffer,int buffer_size);
 vector<string> loadWords(string filename);

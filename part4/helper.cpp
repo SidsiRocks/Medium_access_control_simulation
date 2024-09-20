@@ -36,6 +36,9 @@ string get_word_packet(int cur_offset, int p, vector<string> &allWords, bool &se
     result = result + PACKET_TERMIN;
     return result;
 }
+bool is_last_offset(int offset,int k,vector<string>& allWords){
+    return (offset + k >= allWords.size());
+}
 bool valid_offset(int offset, int k, vector<string> &allWords)
 {
     return (offset % k == 0 && offset < allWords.size());
@@ -69,7 +72,25 @@ PacketReader::PacketReader(int socketId)
 }
 PacketReader::~PacketReader()
 {
-    delete[] buffer;
+    if(buffer != nullptr){
+        delete[] buffer;
+    }
+}
+PacketReader::PacketReader(PacketReader&& reader){
+    this->prefix = std::move(prefix);
+    this->packet_terminator = reader.packet_terminator;
+    this->buffer = reader.buffer;
+    reader.buffer = nullptr;
+    this->buffer_size = reader.buffer_size;
+    this->socketId = reader.socketId;
+}
+PacketReader::PacketReader(const PacketReader& reader){
+    this->prefix = reader.prefix;
+    this->packet_terminator = reader.packet_terminator;
+    this->buffer = new char[buffer_size];
+    this->buffer_size = reader.buffer_size;
+    this->socketId = reader.socketId; 
+    this->packet_queue = reader.packet_queue;
 }
 void PacketReader::read_packets_into_queue()
 {
@@ -87,6 +108,7 @@ void PacketReader::read_packets_into_queue()
             int cur_new_line_indx = i;
             int packet_len = cur_new_line_indx - prev_new_line_indx - 1;
 
+            cout << "prev_new_line_indx: " << prev_new_line_indx << " cur_new_line_indx: " << cur_new_line_indx << " packet_len: " << packet_len << endl;
             string cur_packet = prefix + string(buffer_as_str.substr(prev_new_line_indx + 1, packet_len));
             prefix = "";
 
@@ -97,6 +119,9 @@ void PacketReader::read_packets_into_queue()
         }
     }
     int length_left = buffer_str_size - prev_new_line_indx - 1;
+    cout << "buffer_str_size: " << buffer_str_size << endl;
+    cout << "length_left: " << length_left << endl;
+    cout << "prev_new_line_indx: " << prev_new_line_indx << endl;
     prefix = string(buffer_as_str.substr(prev_new_line_indx + 1, length_left));
 }
 /*

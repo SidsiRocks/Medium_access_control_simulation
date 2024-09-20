@@ -12,9 +12,10 @@
 #include <pthread.h>
 #include <queue>
 #include <map>
+#include <atomic>
 using namespace std;
 
-queue<int> fifo_queue;
+//queue<int> fifo_queue;
 pthread_mutex_t queue_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 struct ThreadArgs
@@ -39,6 +40,24 @@ struct HandleKargs{
 struct ListenReqArgs{
     queue<pair<int,int>>& client_id_offset_q;
     ListenReqArgs(queue<pair<int,int>>& client_id_offset_q):client_id_offset_q(client_id_offset_q){}
+};
+struct OffsetHandlerArgs{
+    PacketReader& reader;
+    queue<pair<int,int>>& q;
+    vector<string>& allWords;
+    int k;
+    OffsetHandlerArgs(PacketReader& reader,queue<pair<int,int>>& q,vector<string>& allWords,int k):
+    reader(reader),q(q),allWords(allWords),k(k){}
+};
+struct ProcessQueueArgs{
+    queue<pair<int,int>>& q;
+    std::atomic<int>& num_clients_closed;
+    int n;
+    vector<string>& allWords;
+    int k;
+    int p;
+    ProcessQueueArgs(queue<pair<int,int>>& q,std::atomic<int>& num_clients_closed,int n,vector<string>& allWords,int k,int p)
+    :q(q),num_clients_closed(num_clients_closed),n(n),allWords(allWords),k(k),p(p){}
 };
 // pair<int,int> connect_to_clients(){
 //      // creating socket
@@ -189,21 +208,63 @@ int read_offset(PacketReader &read_client)
     // cout << "i_offset is: " << i_offset << endl;
     return i_offset;
 }
-void handle_k_word_client(int k,int p,int offset,int clientSocket,vector<string>& all_words,vector<bool>& con_stat){
+void handle_k_word_client(int k,int p,int offset,int clientSocket,vector<string>& all_words,std::atomic<int>& num_clients_closed){
     bool sent_EOF = send_k_words(offset,k,p,all_words,clientSocket);
     //how to close connection when received sent EOF
     if(sent_EOF){
-        con_stat[client_id] = false;
+        //increment number of clients closed
         close(clientSocket);
+        num_clients_closed.fetch_add(1,std::memory_order_relaxed);
+        cout << "incrementing number of clients closed: " << num_clients_closed << endl;
     }
 }
-void* handle_k_word_wrapper(void* args){
-    HandleKargs* k_args = (HandleKargs*) args;
-    handle_k_word_client(k_args->k,k_args->p,k_args->offset,k_args->clientSocket,k_args->all_words);
+//stuff
+void process_queue(queue<pair<int,int>>& q,std::atomic<int>& num_clients_closed,int n,vector<string>& allWords,int k,int p){
+    while(num_clients_closed != n){
+        pthread_mutex_lock(&queue_mutex);
+        if(q.empty())
+        {
+            pthread_mutex_unlock(&queue_mutex);
+            continue;
+        }
+        pair<int,int> clientSocket_offset = q.front();
+        q.pop();
+        pthread_mutex_unlock(&queue_mutex);
+        
+        int clientSocket = clientSocket_offset.first;
+        int offset = clientSocket_offset.second;
+        cout << "handling " << "clientSocket: " << clientSocket << " offset: " << offset << endl;
+        handle_k_word_client(k,p,offset,clientSocket,allWords,num_clients_closed);
+    }
+}
+void* process_queue_wrapper(void* args){
+    ProcessQueueArgs* queue_args = (ProcessQueueArgs*) args;
+    process_queue(queue_args->q,queue_args->num_clients_closed,queue_args->n,queue_args->allWords,queue_args->k,queue_args->p);
+    delete queue_args;
     return NULL;
 }
-void read_offset_handler(PacketReader& reader,queue<pair<int,int>>& q){
-    
+void read_offset_handler(PacketReader& reader,queue<pair<int,int>>& q,vector<string>& allWords,int k){
+    while(true){
+        int offset = read_offset(reader);
+        //insert mutex code here
+        pthread_mutex_lock(&queue_mutex);
+        q.push({reader.socketId,offset});
+        cout << "adding clientSocket:" << reader.socketId << " and offset: " << offset << " to th queue" << endl;
+        pthread_mutex_unlock(&queue_mutex);
+        //insert mutex code here
+        cout << "outside mutex now" << endl;
+        bool is_last = is_last_offset(offset,k,allWords);
+        cout << "is_last is: " << (is_last ? "true" : "false") << endl;
+        if(is_last){
+            break;
+        }
+    }
+}
+void* read_offset_handler_wrapper(void* args){
+    OffsetHandlerArgs* offset_args = (OffsetHandlerArgs*) args;
+    read_offset_handler(offset_args->reader,offset_args->q,offset_args->allWords,offset_args->k);
+    delete offset_args;
+    return NULL;
 }
 void *handle_client(void *args)
 {
@@ -232,7 +293,7 @@ void *handle_client(void *args)
     delete config;
     return NULL;
 }
-
+/*
 void *fifo(void *args)
 {
     ThreadArgs *config = (ThreadArgs *)args;
@@ -256,8 +317,8 @@ void *fifo(void *args)
         ThreadArgs *args = new ThreadArgs(all_words, k_val, p_val, clientSocket);
         handle_client((void *)args);
     }
-}
-
+}*/
+/*
 void server_main()
 {
     // server initialisation
@@ -336,6 +397,67 @@ void server_main()
     }
 
     close(serverSocket);
+}
+*/
+void server_main(){
+    string config_file_path = "config.json";
+    ConfigFile config(config_file_path);
+    vector<string> allWords = loadWords(config.input_file);
+    cout << "Loaded all words " << endl;
+    int serverSocket = create_server_listen_socket(config.server_port, config.server_ip);
+    cout << "created server socket" << endl;
+
+    //max num clients change to be num_clients * 10 or something similar
+    int listen_err_code = listen(serverSocket, 100);
+    if (listen_err_code == -1)
+    {
+        cerr << "listen() err_no: " << listen << endl;
+        cerr << "serverSocket: " << serverSocket << endl;
+        perror("listen");
+        exit(1);
+    }
+    vector<PacketReader> clientReaders;
+    queue<pair<int,int>> q;
+    vector<pthread_t> client_threads;
+    int client_indx = 0;
+    while(true){
+        int clientSocket = accept(serverSocket, nullptr, nullptr);
+        if (clientSocket == -1)
+        {
+            cerr << "accept() err_no: " << errno << endl;
+            cerr << "serverSocket: " << serverSocket << endl;
+            perror("accept");
+            exit(1);
+        }       
+        pthread_t new_offst_listener;
+        //clientReaders.push_back(PacketReader(clientSocket));
+        PacketReader& temp = *(new PacketReader(clientSocket));
+        OffsetHandlerArgs* args = new OffsetHandlerArgs(temp,q,allWords,config.k);
+        if(pthread_create(&new_offst_listener,NULL,read_offset_handler_wrapper ,(void*) args) != 0){
+            cerr << "error in thread creation" << endl;
+            cerr << "clientSocket: " << clientSocket << endl;
+            cerr << "serverSocket: " << serverSocket << endl;
+            perror("pthread_create");
+            exit(1);
+        }
+        client_indx += 1;
+        cout << "created client_indx: " << client_indx << endl; 
+        client_threads.push_back(new_offst_listener);
+    }    
+    pthread_t queue_handler;
+    std::atomic<int> num_clients_closed(0);
+    ProcessQueueArgs* args = new ProcessQueueArgs(q,std::ref(num_clients_closed),config.num_clients,allWords,config.k,config.p);
+    if(pthread_create(&queue_handler,NULL,process_queue_wrapper,(void*)args) != 0){
+        cerr << "error in thread creation" << endl;
+        cerr << "serverSocket: " << serverSocket << endl;
+        perror("pthread_create");
+        exit(1);
+    }
+    cout << "created queue_handler thread" << endl;
+    for(pthread_t offset_listener : client_threads){
+        pthread_join(offset_listener,NULL);
+    }
+    pthread_join(queue_handler,NULL);
 }
 int main()
 {
